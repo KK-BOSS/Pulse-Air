@@ -1,8 +1,8 @@
 """Initial schema: sensors, raw readings, ingestion rejections
 
-Revision ID: 1d89aefcb318
+Revision ID: 7077b61ec2e8
 Revises: 
-Create Date: 2026-11-22 15:37:37.672748
+Create Date: 2026-11-22 18:42:42.258910
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '1d89aefcb318'
+revision = '7077b61ec2e8'
 down_revision = None
 branch_labels = None
 depends_on = None
