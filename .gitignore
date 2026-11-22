@@ -17,3 +17,5 @@ frontend/.env
 # Simulator logs
 simulator/logs/
 *.log
+# Test cache
+.pytest_cache/
