@@ -42,3 +42,4 @@ export function getConnectionStatus(lastReadingIso, now = Date.now()) {
   if (seconds <= 300) return 'delayed'
   return 'offline'
 }
+    
