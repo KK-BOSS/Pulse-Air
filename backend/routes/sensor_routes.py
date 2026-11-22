@@ -10,9 +10,9 @@ sensor_bp = Blueprint("sensors", __name__)
 
 @sensor_bp.get("/sensors")
 def get_sensors():
-    """GET /api/sensors - all registered sensors."""
-    sensors = sensor_service.list_sensors()
-    return success([s.to_dict() for s in sensors], f"{len(sensors)} sensor(s) found.")
+    """GET /api/sensors - all sensors with reading counts and connectivity."""
+    sensors = sensor_service.sensors_with_status()
+    return success(sensors, f"{len(sensors)} sensor(s) found.")
 
 
 @sensor_bp.post("/sensors")

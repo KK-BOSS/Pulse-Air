@@ -6,10 +6,18 @@ class Sensor(db.Model):
     __tablename__ = "sensors"
 
     id = db.Column(db.Integer, primary_key=True)
-    sensor_id = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    sensor_id = db.Column(db.String(50), unique=True, nullable=False)
     location = db.Column(db.String(120), nullable=False)
     status = db.Column(db.String(20), nullable=False, default="active")
+    # Optional per-sensor overrides of the default validation limits,
+    # for example {"pm25": [0, 500]}. NULL means "use the defaults".
+    measurement_limits = db.Column(db.JSON, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    # Query-style relationship: sensor.readings.count() never loads every row.
+    readings = db.relationship(
+        "AirQualityReading", back_populates="sensor", lazy="dynamic"
+    )
 
     def to_dict(self) -> dict:
         return {
@@ -17,5 +25,6 @@ class Sensor(db.Model):
             "sensor_id": self.sensor_id,
             "location": self.location,
             "status": self.status,
+            "measurement_limits": self.measurement_limits,
             "created_at": to_iso(self.created_at),
         }

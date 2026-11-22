@@ -13,3 +13,9 @@ frontend/.env
 # Editor / OS
 .vscode/
 .DS_Store
+
+# Simulator logs
+simulator/logs/
+*.log
+# Test cache
+.pytest_cache/
