@@ -1,0 +1,9 @@
+"""Registers all route blueprints under the /api prefix."""
+from routes.air_quality_routes import air_quality_bp
+from routes.health_routes import health_bp
+from routes.sensor_routes import sensor_bp
+
+
+def register_blueprints(app) -> None:
+    for blueprint in (health_bp, sensor_bp, air_quality_bp):
+        app.register_blueprint(blueprint, url_prefix="/api")
