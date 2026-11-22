@@ -5,6 +5,11 @@ export function formatValue(value, digits = 1) {
   return Number(value).toFixed(digits)
 }
 
+export function formatCount(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return '--'
+  return Number(value).toLocaleString()
+}
+
 export function formatTime(iso) {
   if (!iso) return '--'
   return new Date(iso).toLocaleTimeString([], {
@@ -33,13 +38,3 @@ export function timeAgo(iso, now = Date.now()) {
 export function isSimulated(sensorId) {
   return typeof sensorId === 'string' && sensorId.toUpperCase().startsWith('SIM')
 }
-
-/** Connectivity based on how recently a sensor sent a reading. */
-export function getConnectionStatus(lastReadingIso, now = Date.now()) {
-  if (!lastReadingIso) return 'no-data'
-  const seconds = (now - new Date(lastReadingIso).getTime()) / 1000
-  if (seconds <= 60) return 'online'
-  if (seconds <= 300) return 'delayed'
-  return 'offline'
-}
-    
