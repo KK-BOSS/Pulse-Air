@@ -29,3 +29,16 @@ class Config:
     HOST = os.getenv("HOST", "127.0.0.1")
     PORT = int(os.getenv("PORT", "5000"))
     
+    # --- Ingestion validation (Task 2) ---
+    # Default accepted range (min, max) for each measurement. A sensor can override
+    # these through its own `measurement_limits` column.
+    MEASUREMENT_LIMITS = {
+        "pm25": (0, 1000),         # ug/m3
+        "pm10": (0, 2000),         # ug/m3
+        "co": (0, 100),            # mg/m3
+        "no2": (0, 2000),          # ug/m3
+        "temperature": (-40, 85),  # deg C
+        "humidity": (0, 100),      # %
+    }
+    # Readings stamped further in the future than this are rejected (clock errors).
+    MAX_FUTURE_SKEW_SECONDS = 300
