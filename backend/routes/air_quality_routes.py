@@ -1,38 +1,50 @@
 """Air quality ingestion and query endpoints."""
 from flask import Blueprint, request
 
-from services import reading_service
+from services import ingestion_service, reading_service
+from services.validation_service import validate_history_query, validate_sensor_filter
 from utils.responses import success
-from utils.validators import validate_history_params, validate_reading_payload
 
 air_quality_bp = Blueprint("air_quality", __name__)
 
 
 @air_quality_bp.post("/sensor/data")
 def ingest_reading():
-    """POST /api/sensor/data - receive and store one reading."""
-    data = validate_reading_payload(request.get_json(silent=True))
-    reading = reading_service.create_reading(data)
+    """POST /api/sensor/data - run one reading through the ingestion pipeline."""
+    reading = ingestion_service.ingest_reading(request.get_json(silent=True))
     return success(reading.to_dict(), "Reading stored.", 201)
 
 
 @air_quality_bp.get("/air-quality/current")
-def current_reading():
-    """GET /api/air-quality/current - the latest reading (optional ?sensor_id=)."""
-    sensor_id = request.args.get("sensor_id")
-    reading = reading_service.get_latest_reading(sensor_id)
-    if reading is None:
-        # An empty database is a normal state, not an error.
-        return success(None, "No readings available yet.")
-    return success(reading.to_dict(), "Latest reading.")
+def current_readings():
+    """GET /api/air-quality/current - latest reading of each sensor (optional ?sensor_id=)."""
+    sensor_id = validate_sensor_filter(request.args.get("sensor_id"))
+    readings = reading_service.get_latest_per_sensor(sensor_id)
+    message = (
+        f"Latest readings from {len(readings)} sensor(s)."
+        if readings
+        else "No readings available yet."
+    )
+    return success([r.to_dict() for r in readings], message)
 
 
 @air_quality_bp.get("/air-quality/history")
 def history():
-    """GET /api/air-quality/history - past readings, oldest first.
+    """GET /api/air-quality/history - paginated readings.
 
-    Optional query params: sensor_id, limit (1-1000, default 100), start, end (ISO-8601).
+    Query parameters (all optional): sensor_id, start_time, end_time (ISO-8601 with
+    a timezone, use Z), page (default 1), per_page (default 50, max 500),
+    order (desc = newest first, the default, or asc).
     """
-    params = validate_history_params(request.args)
-    rows = reading_service.get_history(**params)
-    return success([r.to_dict() for r in rows], f"{len(rows)} reading(s) found.")
+    params = validate_history_query(request.args)
+    page = reading_service.get_history(**params)
+    meta = {
+        "page": page.page,
+        "per_page": page.per_page,
+        "total": page.total,
+        "pages": page.pages,
+        "order": params["order"],
+    }
+    return success(
+        [r.to_dict() for r in page.items], f"{len(page.items)} reading(s) found.", meta=meta
+    )

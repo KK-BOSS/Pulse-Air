@@ -42,3 +42,11 @@ class Config:
     }
     # Readings stamped further in the future than this are rejected (clock errors).
     MAX_FUTURE_SKEW_SECONDS = 300
+    
+    # --- Read APIs (Task 2) ---
+    DEFAULT_PAGE_SIZE = 50
+    MAX_PAGE_SIZE = 500
+    # A sensor counts as online if the server received data from it this recently...
+    ONLINE_WITHIN_SECONDS = 60
+    # ...as delayed up to this long ago, and as offline beyond that.
+    DELAYED_WITHIN_SECONDS = 300

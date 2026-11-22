@@ -6,7 +6,7 @@ JSON response. Stage 2 (sensor verification) lives in ingestion_service.
 from datetime import datetime, timedelta, timezone
 
 from flask import current_app
-
+from services import sensor_service
 from utils.errors import APIError
 from utils.validators import (
     READING_ID_PATTERN,
@@ -135,3 +135,82 @@ def validate_ranges(clean: dict, sensor) -> None:
             errors[field] = f"Must be between {low:g} and {high:g}."
     if errors:
         raise APIError("OUT_OF_RANGE", "Reading is outside the accepted range.", 400, errors)
+    
+
+# ---------------------------------------------------------------------------
+# Query-string validation for the read endpoints
+# ---------------------------------------------------------------------------
+def _int_param(args, name, default, low, high, errors):
+    """Read an optional integer query parameter, recording a problem in `errors`."""
+    raw = args.get(name)
+    if raw is None or raw == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        errors[name] = "Must be an integer."
+        return default
+    if not low <= value <= high:
+        errors[name] = f"Must be between {low} and {high}."
+        return default
+    return value
+
+
+def validate_sensor_filter(raw):
+    """Optional ?sensor_id= filter. Returns the ID, or None when the filter is absent."""
+    if raw is None or raw == "":
+        return None
+    if not is_valid_id(raw, SENSOR_ID_PATTERN):
+        raise APIError(
+            "VALIDATION_ERROR", "Invalid query parameters.", 400,
+            {"sensor_id": "Not a valid sensor ID."},
+        )
+    if sensor_service.get_sensor(raw) is None:
+        raise APIError("SENSOR_NOT_FOUND", f"Sensor '{raw}' is not registered.", 404)
+    return raw
+
+
+def validate_history_query(args) -> dict:
+    """Validate ?sensor_id, start_time, end_time, page, per_page and order."""
+    errors = {}
+
+    sensor_id = args.get("sensor_id") or None
+    if sensor_id is not None and not is_valid_id(sensor_id, SENSOR_ID_PATTERN):
+        errors["sensor_id"] = "Not a valid sensor ID."
+
+    times = {}
+    for key in ("start_time", "end_time"):
+        times[key] = None
+        raw = args.get(key)
+        if raw:
+            try:
+                times[key] = parse_utc_timestamp(raw)
+            except ValueError as exc:
+                errors[key] = str(exc)
+    if times["start_time"] and times["end_time"] and times["start_time"] > times["end_time"]:
+        errors["start_time"] = "Must not be after end_time."
+
+    page = _int_param(args, "page", 1, 1, 1_000_000, errors)
+    per_page = _int_param(
+        args, "per_page",
+        current_app.config["DEFAULT_PAGE_SIZE"], 1, current_app.config["MAX_PAGE_SIZE"], errors,
+    )
+
+    order = (args.get("order") or "desc").lower()
+    if order not in ("asc", "desc"):
+        errors["order"] = "Must be 'asc' or 'desc'."
+
+    if errors:
+        raise APIError("VALIDATION_ERROR", "Invalid query parameters.", 400, errors)
+
+    if sensor_id is not None and sensor_service.get_sensor(sensor_id) is None:
+        raise APIError("SENSOR_NOT_FOUND", f"Sensor '{sensor_id}' is not registered.", 404)
+
+    return {
+        "sensor_id": sensor_id,
+        "start_time": times["start_time"],
+        "end_time": times["end_time"],
+        "page": page,
+        "per_page": per_page,
+        "order": order,
+    }
