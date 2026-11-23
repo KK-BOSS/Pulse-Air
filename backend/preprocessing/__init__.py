@@ -1,0 +1,1 @@
+"""Pure-Python preprocessing building blocks (no Flask or database imports)."""
