@@ -47,3 +47,36 @@ export const getRecentSensorReadings = async (sensorId, count = 60) => {
 }
 
 export const getIngestionStats = async () => unwrap(await api.get('/ingestion/stats'))
+
+// ---------- Task 3: preprocessing / Kalman-filtered data ----------
+
+/** One page of processed readings: { items, meta }. Order 'desc' = newest first. */
+export const getProcessedReadings = async ({
+  sensorId,
+  qualityStatus,
+  page = 1,
+  perPage = 100,
+  order = 'desc',
+} = {}) => {
+  const response = await api.get('/processing/readings', {
+    params: {
+      sensor_id: sensorId,
+      quality_status: qualityStatus,
+      page,
+      per_page: perPage,
+      order,
+    },
+  })
+  return { items: response.data.data, meta: response.data.meta }
+}
+
+/** The newest `count` processed readings of one sensor, oldest first (chart order). */
+export const getRecentProcessed = async (sensorId, count = 120) => {
+  const { items } = await getProcessedReadings({ sensorId, perPage: count })
+  return [...items].reverse()
+}
+
+export const getProcessingStats = async () => unwrap(await api.get('/processing/stats'))
+
+/** Process every raw reading that has not been processed yet. */
+export const runProcessing = async (body = {}) => unwrap(await api.post('/processing/run', body))

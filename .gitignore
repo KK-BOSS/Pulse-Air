@@ -19,3 +19,6 @@ simulator/logs/
 *.log
 # Test cache
 .pytest_cache/
+# large datasets and reference downloads
+/Database/
+/data/

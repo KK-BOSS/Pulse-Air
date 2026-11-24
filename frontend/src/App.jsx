@@ -3,13 +3,14 @@ import Layout from './components/Layout'
 import ComingSoon from './pages/ComingSoon'
 import Dashboard from './pages/Dashboard'
 import Sensors from './pages/Sensors'
-
+import Processing from './pages/Processing'
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="sensors" element={<Sensors />} />
+        <Route path="processing" element={<Processing />} />
         <Route
           path="analytics"
           element={
