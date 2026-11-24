@@ -36,6 +36,7 @@ def build_processor() -> ReadingProcessor:
         max_gap_seconds=_setting("PREPROCESSING_MAX_GAP_SECONDS", 300),
         max_consecutive_predictions=_setting("PREPROCESSING_MAX_CONSECUTIVE_PREDICTIONS", 6),
         outlier_r_scale=_setting("PREPROCESSING_OUTLIER_R_SCALE", 10.0),
+        level_shift_boost=_setting("PREPROCESSING_LEVEL_SHIFT_BOOST", 10.0),
         outlier_kwargs={
             "method": _setting("PREPROCESSING_OUTLIER_METHOD", "mad"),
             "window": _setting("PREPROCESSING_OUTLIER_WINDOW", 60),

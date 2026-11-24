@@ -151,4 +151,13 @@ def test_state_save_and_resume_matches_one_continuous_run():
     rest, _ = resumed.process_batch("S1", points[50:])
     assert [o.filtered for o in rest] == [o.filtered for o in full[50:]]
     assert [o.flags for o in rest] == [o.flags for o in full[50:]]
-    
+
+def test_confirmed_level_shift_is_followed_quickly_and_stays_good():
+    _, points = make_points("S1", n=120)
+    for p in points[60:]:
+        p.values["pm25"] += 100.0                          # real, lasting change
+    out, _ = ReadingProcessor(outlier_kwargs={"persist_count": 3}).process_batch("S1", points)
+    assert any("level_shift" in o.flags["pm25"] for o in out[60:70])
+    assert abs(out[75].filtered["pm25"] - 160.0) < 8       # caught up within ~15 readings
+    assert all("outlier" not in o.flags["pm25"] for o in out[70:])
+    assert out[100].status == GOOD

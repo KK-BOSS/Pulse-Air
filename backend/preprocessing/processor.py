@@ -38,11 +38,13 @@ class ReadingProcessor:
                  max_gap_seconds: float = 300.0,
                  max_consecutive_predictions: int = 6,
                  outlier_r_scale: float = 10.0,
+                 level_shift_boost: float = 10.0,
                  outlier_kwargs: Optional[dict] = None):
         self.kalman_params = dict(kalman_params or DEFAULT_PARAMS)
         self.parameters = list(parameters or self.kalman_params.keys())
         self.max_gap_seconds = max_gap_seconds
         self.outlier_r_scale = outlier_r_scale
+        self.level_shift_boost = level_shift_boost
         self.kalman = KalmanBank(self.kalman_params, max_gap_seconds)
         self.outliers = OutlierBank(**(outlier_kwargs or {}))
         self.missing = MissingValueHandler(max_consecutive_predictions)
@@ -69,7 +71,9 @@ class ReadingProcessor:
                     r_scale = self.outlier_r_scale       # trust it less, keep it
                 elif verdict.level_shift:
                     param_flags.append(LEVEL_SHIFT)
-                result = kfilter.step(point.timestamp, value, r_scale)
+                    # the old estimate is stale: let the filter jump to the new level
+                    kfilter.inflate(self.level_shift_boost * kfilter.r)
+                result = kfilter.step(point.timestamp, value, r_scale=r_scale)
                 if result.reset and had_state:
                     param_flags.append(GAP_RESET)
                 filtered[parameter] = result.estimate

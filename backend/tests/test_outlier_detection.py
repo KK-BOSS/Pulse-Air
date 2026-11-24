@@ -50,6 +50,7 @@ def test_persistent_high_level_becomes_level_shift_not_outlier():
     verdicts = [det.check(300.0 + i * 0.1) for i in range(8)]
     assert all(v.is_outlier for v in verdicts[:4])
     assert verdicts[4].level_shift and not verdicts[4].is_outlier
+    assert not any(v.is_outlier for v in verdicts[5:])    # window re-centred
 
 
 def test_single_spike_resets_the_persistence_counter():
@@ -67,11 +68,34 @@ def test_detection_uses_only_the_past():
     assert det_a.check(52.0).is_outlier is False
 
 
-def test_original_value_is_not_modified_or_returned_changed():
+def test_isolated_spike_does_not_distort_the_window():
     det = warm_detector()
-    value = 500.0
-    det.check(value)
-    assert value == 500.0 and det.history[-1] == 500.0   # kept as measured
+    before = sorted(det.history)
+    assert det.check(500.0).is_outlier
+    det.check(50.0)                                       # streak broken: spike discarded
+    assert 500.0 not in det.history
+    assert max(det.history) < 100 and len(det.history) >= len(before)
+
+
+def test_new_level_is_not_flagged_again_after_a_confirmed_shift():
+    det = warm_detector(persist_count=3)
+    verdicts = [det.check(300.0 + (i % 3)) for i in range(40)]
+    assert [v.is_outlier for v in verdicts[:2]] == [True, True]
+    assert verdicts[2].level_shift and not verdicts[2].is_outlier
+    assert not any(v.is_outlier or v.level_shift for v in verdicts[3:])   # re-centred
+
+
+def test_outliers_on_opposite_sides_are_not_a_level_shift():
+    det = warm_detector(persist_count=3)
+    flags = [det.check(v) for v in (300.0, -200.0, 300.0, -200.0, 300.0, -200.0)]
+    assert all(f.is_outlier and not f.level_shift for f in flags)
+
+
+def test_shift_downwards_is_also_confirmed():
+    det = warm_detector(persist_count=3)
+    verdicts = [det.check(10.0 + (i % 2)) for i in range(30)]
+    assert any(v.level_shift for v in verdicts)
+    assert not any(v.is_outlier for v in verdicts[3:])
 
 
 def test_sensors_and_parameters_are_independent():

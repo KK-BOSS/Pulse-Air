@@ -70,6 +70,14 @@ class ScalarKalmanFilter:
         self.last_timestamp = state.get("last_timestamp")
         self.last_update_timestamp = state.get("last_update_timestamp")
 
+    def inflate(self, variance: float) -> None:
+        """Raise the uncertainty so the next update follows the measurement closely.
+
+        Used when a level shift is confirmed: the old estimate is stale, so the
+        filter should stop trusting it.
+        """
+        if self.p is not None:
+            self.p = max(self.p, float(variance))   
     # ---- the filter ----
     @staticmethod
     def _is_valid(value) -> bool:

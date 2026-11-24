@@ -49,10 +49,9 @@ def test_status_good():
     assert reading_status({"pm25": [], "pm10": []}, 2) == GOOD
 
 
-def test_status_suspect_for_outlier_and_level_shift():
+def test_status_suspect_for_outlier_but_level_shift_is_a_real_change():
     assert reading_status({"pm25": [OUTLIER], "pm10": []}, 6) == SUSPECT
-    assert reading_status({"pm25": [LEVEL_SHIFT]}, 6) == SUSPECT
-
+    assert reading_status({"pm25": [LEVEL_SHIFT]}, 6) == GOOD      # flagged, not suspect
 
 def test_status_degraded_for_imputed_or_reset():
     assert reading_status({"pm25": [MISSING, IMPUTED]}, 6) == DEGRADED

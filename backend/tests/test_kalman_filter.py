@@ -156,3 +156,25 @@ def test_state_dump_and_load_continues_identically():
     resumed.load_state(first.dump_state())
     got = [resumed.step(t(i * 10), z).estimate for i, z in enumerate(raw[30:], start=30)]
     assert got == expected[30:]
+
+
+def test_inflate_makes_the_filter_follow_the_next_measurement():
+    a = ScalarKalmanFilter(0.004, 9.0)
+    b = ScalarKalmanFilter(0.004, 9.0)
+    for f in (a, b):
+        for i in range(30):
+            f.step(t(i * 10), 50.0)
+    b.inflate(90.0)
+    slow = a.step(t(300), 150.0).estimate
+    fast = b.step(t(300), 150.0).estimate
+    assert 50.0 < slow < fast < 150.0 and fast > 130.0
+
+
+def test_inflate_never_lowers_uncertainty_and_ignores_empty_filter():
+    f = ScalarKalmanFilter(0.004, 9.0)
+    f.inflate(100.0)                                      # no state yet: nothing happens
+    assert f.p is None
+    f.step(t(0), 10.0)
+    p = f.p
+    f.inflate(p / 2)
+    assert f.p == p

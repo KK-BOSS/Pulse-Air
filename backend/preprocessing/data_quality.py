@@ -87,6 +87,6 @@ def reading_status(flags_by_parameter: Dict[str, List[str]], n_parameters: int) 
         return POOR
     if any(f in (MISSING, INVALID, IMPUTED, GAP_RESET) for f in all_flags):
         return DEGRADED
-    if any(f in (OUTLIER, LEVEL_SHIFT) for f in all_flags):
+    if any(f == OUTLIER for f in all_flags):
         return SUSPECT
     return GOOD
