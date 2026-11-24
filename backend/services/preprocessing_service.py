@@ -182,3 +182,30 @@ def run_preprocessing(sensor_id: Optional[str] = None,
         summary["total_late_arrival"] += result["late_arrival"]
     summary["remaining_unprocessed"] = count_unprocessed(sensor_id)
     return summary
+
+
+def run_until_done(sensor_id: Optional[str] = None, batch_size: Optional[int] = None,
+                   max_batches: int = 20) -> dict:
+    """Repeat run_preprocessing until the backlog is empty or no progress is made."""
+    total = {"sensors": {}, "errors": {}, "total_processed": 0,
+             "total_late_arrival": 0, "batches": 0}
+    summary = {"remaining_unprocessed": count_unprocessed(sensor_id)}
+    for _ in range(max_batches):
+        if summary["remaining_unprocessed"] == 0:
+            break
+        summary = run_preprocessing(sensor_id, batch_size)
+        total["batches"] += 1
+        total["errors"].update(summary["errors"])
+        for sid, result in summary["sensors"].items():
+            agg = total["sensors"].setdefault(
+                sid, {"processed": 0, "late_arrival": 0, "statuses": {}})
+            agg["processed"] += result["processed"]
+            agg["late_arrival"] += result["late_arrival"]
+            for status, n in result["statuses"].items():
+                agg["statuses"][status] = agg["statuses"].get(status, 0) + n
+        total["total_processed"] += summary["total_processed"]
+        total["total_late_arrival"] += summary["total_late_arrival"]
+        if summary["total_processed"] + summary["total_late_arrival"] == 0:
+            break                                  # no progress (e.g. errors): stop
+    total["remaining_unprocessed"] = summary["remaining_unprocessed"]
+    return total
