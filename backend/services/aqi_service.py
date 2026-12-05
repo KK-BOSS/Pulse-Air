@@ -19,11 +19,23 @@ from models import AQIRecord, ProcessedReading, Sensor
 
 # rows/values left out of the averages (they are estimates, not measurements)
 EXCLUDED_STATUSES = frozenset({"poor"})
-EXCLUDED_FLAGS = frozenset({"imputed", "missing", "invalid"})
+EXCLUDED_FLAGS = frozenset({"imputed", "missing", "invalid", "saturated"})
 
 
 def _setting(name: str, default):
     return current_app.config.get(name, default)
+
+
+def _min_readings_for(sensor_id: str) -> int:
+    """Readings needed in a clock hour for that hour to count.
+
+    Simulated sensors send many readings per hour (default 6). Archive stations send exactly
+    one hourly average, so their source is listed in AQI_MIN_READINGS_PER_HOUR_BY_SOURCE.
+    """
+    sensor = Sensor.query.filter_by(sensor_id=sensor_id).first()
+    by_source = _setting("AQI_MIN_READINGS_PER_HOUR_BY_SOURCE", {})
+    default = _setting("AQI_MIN_READINGS_PER_HOUR", 6)
+    return by_source.get(sensor.source, default) if sensor else default
 
 
 def _pending_query(sensor_id: Optional[str] = None):
@@ -119,7 +131,6 @@ def run_aqi_calculation(sensor_id: Optional[str] = None, batch_size: Optional[in
     if sensor_id and not Sensor.query.filter_by(sensor_id=sensor_id).first():
         raise LookupError(f"Sensor {sensor_id} not found")
     limit = batch_size or _setting("AQI_BATCH_SIZE", 2000)
-    min_readings = _setting("AQI_MIN_READINGS_PER_HOUR", 6)
 
     sensor_ids = [r[0] for r in _pending_query(sensor_id)
                   .with_entities(ProcessedReading.sensor_id).distinct().order_by(ProcessedReading.sensor_id)]
@@ -128,7 +139,7 @@ def run_aqi_calculation(sensor_id: Optional[str] = None, batch_size: Optional[in
     errors: Dict[str, str] = {}
     for sid in sensor_ids:
         try:
-            counts = _calculate_sensor(sid, limit, min_readings)
+            counts = _calculate_sensor(sid, limit, _min_readings_for(sid))
         except Exception as exc:                       # keep going; this sensor is rolled back
             db.session.rollback()
             errors[sid] = str(exc)

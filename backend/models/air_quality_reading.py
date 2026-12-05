@@ -17,12 +17,12 @@ class AirQualityReading(db.Model):
         db.String(50), db.ForeignKey("sensors.sensor_id"), nullable=False
     )
 
-    pm25 = db.Column(db.Float, nullable=False)         # ug/m3
-    pm10 = db.Column(db.Float, nullable=False)         # ug/m3
-    co = db.Column(db.Float, nullable=False)           # mg/m3
-    no2 = db.Column(db.Float, nullable=False)          # ug/m3
-    temperature = db.Column(db.Float, nullable=False)  # deg C
-    humidity = db.Column(db.Float, nullable=False)     # %
+    pm25 = db.Column(db.Float, nullable=True)         # ug/m3
+    pm10 = db.Column(db.Float, nullable=True)         # ug/m3
+    co = db.Column(db.Float, nullable=True)           # mg/m3
+    no2 = db.Column(db.Float, nullable=True)          # ug/m3
+    temperature = db.Column(db.Float, nullable=True)  # deg C
+    humidity = db.Column(db.Float, nullable=True)     # %
 
     # When the sensor took the measurement (UTC, as reported by the sensor).
     timestamp = db.Column(db.DateTime, nullable=False, index=True)

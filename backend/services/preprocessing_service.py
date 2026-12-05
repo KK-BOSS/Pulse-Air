@@ -14,7 +14,8 @@ from flask import current_app
 from sqlalchemy import func
 
 from database.db import db
-from models import AirQualityReading, FilterState, ProcessedReading
+from models import AirQualityReading, FilterState, ProcessedReading, Sensor
+from models.sensor import SOURCE_SIMULATED
 from preprocessing.data_quality import RawPoint
 from preprocessing.processor import ReadingProcessor
 
@@ -23,6 +24,7 @@ log = logging.getLogger(__name__)
 PARAMETERS = ("pm25", "pm10", "co", "no2", "temperature", "humidity")
 LATE_ARRIVAL = "late_arrival"
 READING_KEY = "_reading"      # flags that belong to the whole reading
+SATURATED = "saturated"       # value sits at the instrument cap, so it is not a real reading
 
 
 # ---------------------------------------------------------------- settings --
@@ -30,20 +32,47 @@ def _setting(name: str, default):
     return current_app.config.get(name, default)
 
 
-def build_processor() -> ReadingProcessor:
+def source_settings(source: str = SOURCE_SIMULATED) -> dict:
+    """Preprocessing settings for one kind of sensor.
+
+    Simulated sensors use the flat PREPROCESSING_* settings (readings every few seconds).
+    A source listed in PREPROCESSING_BY_SOURCE overrides them; archive stations report one
+    reading per hour, so their time limits, noise levels and cap values differ.
+    """
+    settings = {
+        "max_gap_seconds": _setting("PREPROCESSING_MAX_GAP_SECONDS", 300),
+        "max_consecutive_predictions": _setting("PREPROCESSING_MAX_CONSECUTIVE_PREDICTIONS", 6),
+        "outlier_r_scale": _setting("PREPROCESSING_OUTLIER_R_SCALE", 10.0),
+        "level_shift_boost": _setting("PREPROCESSING_LEVEL_SHIFT_BOOST", 10.0),
+        "outlier_method": _setting("PREPROCESSING_OUTLIER_METHOD", "mad"),
+        "outlier_window": _setting("PREPROCESSING_OUTLIER_WINDOW", 60),
+        "outlier_min_history": _setting("PREPROCESSING_OUTLIER_MIN_HISTORY", 15),
+        "outlier_threshold": _setting("PREPROCESSING_OUTLIER_THRESHOLD", 5.0),
+        "outlier_persist": _setting("PREPROCESSING_OUTLIER_PERSIST", 5),
+        "kalman_params": None,          # None = the built-in defaults (tuned for the simulator)
+        "saturation_limits": {},        # parameter -> value at or above which it is an instrument cap
+    }
+    settings.update(_setting("PREPROCESSING_BY_SOURCE", {}).get(source, {}))
+    return settings
+
+
+def build_processor(source: str = SOURCE_SIMULATED) -> ReadingProcessor:
+    s = source_settings(source)
+    extra = {"kalman_params": s["kalman_params"]} if s["kalman_params"] else {}
     return ReadingProcessor(
         parameters=PARAMETERS,
-        max_gap_seconds=_setting("PREPROCESSING_MAX_GAP_SECONDS", 300),
-        max_consecutive_predictions=_setting("PREPROCESSING_MAX_CONSECUTIVE_PREDICTIONS", 6),
-        outlier_r_scale=_setting("PREPROCESSING_OUTLIER_R_SCALE", 10.0),
-        level_shift_boost=_setting("PREPROCESSING_LEVEL_SHIFT_BOOST", 10.0),
+        max_gap_seconds=s["max_gap_seconds"],
+        max_consecutive_predictions=s["max_consecutive_predictions"],
+        outlier_r_scale=s["outlier_r_scale"],
+        level_shift_boost=s["level_shift_boost"],
         outlier_kwargs={
-            "method": _setting("PREPROCESSING_OUTLIER_METHOD", "mad"),
-            "window": _setting("PREPROCESSING_OUTLIER_WINDOW", 60),
-            "min_history": _setting("PREPROCESSING_OUTLIER_MIN_HISTORY", 15),
-            "threshold": _setting("PREPROCESSING_OUTLIER_THRESHOLD", 5.0),
-            "persist_count": _setting("PREPROCESSING_OUTLIER_PERSIST", 5),
+            "method": s["outlier_method"],
+            "window": s["outlier_window"],
+            "min_history": s["outlier_min_history"],
+            "threshold": s["outlier_threshold"],
+            "persist_count": s["outlier_persist"],
         },
+        **extra,
     )
 
 
@@ -114,7 +143,10 @@ def _row_from_raw(raw: AirQualityReading) -> Dict[str, object]:
 
 # ------------------------------------------------------------------ worker --
 def _process_sensor(sensor_id: str, batch_size: int) -> dict:
-    processor = build_processor()
+    sensor = Sensor.query.filter_by(sensor_id=sensor_id).first()
+    source = sensor.source if sensor else SOURCE_SIMULATED
+    processor = build_processor(source)
+    saturation_limits = source_settings(source)["saturation_limits"]
     _load_states(processor, sensor_id)
 
     rows = (_unprocessed_query(sensor_id)
@@ -128,7 +160,20 @@ def _process_sensor(sensor_id: str, batch_size: int) -> dict:
     fresh = [r for r, flag in zip(rows, is_late) if not flag]
     by_reading_id = {r.reading_id: r for r in fresh}
 
-    points = [RawPoint(r.reading_id, r.timestamp, {p: getattr(r, p) for p in PARAMETERS})
+    # A value at the instrument cap (for example PM2.5 near 998 ug/m3) is not a real measurement.
+    # The filter treats it as missing; the stored raw value is left untouched and the processed
+    # row carries a "saturated" flag so the reason is visible.
+    saturated: Dict[str, List[str]] = {}
+
+    def usable(raw, parameter):
+        value = getattr(raw, parameter)
+        limit = saturation_limits.get(parameter)
+        if value is not None and limit is not None and value >= limit:
+            saturated.setdefault(raw.reading_id, []).append(parameter)
+            return None
+        return value
+
+    points = [RawPoint(r.reading_id, r.timestamp, {p: usable(r, p) for p in PARAMETERS})
               for r in fresh]
     processed, issues = processor.process_batch(sensor_id, points)
     issue_flags: Dict[str, List[str]] = {}
@@ -139,6 +184,8 @@ def _process_sensor(sensor_id: str, batch_size: int) -> dict:
     for pp in processed:
         raw = by_reading_id[pp.reading_id]
         flags = {p: f for p, f in pp.flags.items() if f}
+        for parameter in saturated.get(pp.reading_id, ()):
+            flags[parameter] = list(flags.get(parameter, ())) + [SATURATED]
         if pp.reading_id in issue_flags:
             flags[READING_KEY] = issue_flags[pp.reading_id]
         db.session.add(ProcessedReading(
