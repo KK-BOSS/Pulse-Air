@@ -4,6 +4,7 @@ import ComingSoon from './pages/ComingSoon'
 import Dashboard from './pages/Dashboard'
 import Sensors from './pages/Sensors'
 import Processing from './pages/Processing'
+import AirQualityIndex from './pages/AirQualityIndex'
 export default function App() {
   return (
     <Routes>
@@ -11,6 +12,7 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="sensors" element={<Sensors />} />
         <Route path="processing" element={<Processing />} />
+        <Route path="aqi" element={<AirQualityIndex />} />
         <Route
           path="analytics"
           element={

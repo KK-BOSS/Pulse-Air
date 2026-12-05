@@ -5,6 +5,7 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
   { to: '/sensors', label: 'Sensors', icon: 'sensor' },
   { to: '/processing', label: 'Processing', icon: 'pulse' },
+  { to: '/aqi', label: 'AQI', icon: 'chart' },
   { to: '/analytics', label: 'Analytics', icon: 'chart', soon: true },
   { to: '/predictions', label: 'Predictions', icon: 'trend', soon: true },
 ]

@@ -1,0 +1,35 @@
+{
+  "source": {
+    "name": "CPCB National Air Quality Index (breakpoint table)",
+    "retrieved_from": "https://ies.gov.in/arthapedia/concept/national-air-quality-index",
+    "original_reference": "MoEF press release 17 Oct 2014; CPCB AQI report",
+    "verified": false,
+    "note": "Secondary source. Verify every number against the official CPCB NAQI report before final submission, then set verified to true."
+  },
+  "categories": [
+    {"name": "Good", "aqi_low": 0, "aqi_high": 50},
+    {"name": "Satisfactory", "aqi_low": 51, "aqi_high": 100},
+    {"name": "Moderate", "aqi_low": 101, "aqi_high": 200},
+    {"name": "Poor", "aqi_low": 201, "aqi_high": 300},
+    {"name": "Very Poor", "aqi_low": 301, "aqi_high": 400},
+    {"name": "Severe", "aqi_low": 401, "aqi_high": 500}
+  ],
+  "pollutants": {
+    "pm25": {
+      "label": "PM2.5", "unit": "ug/m3", "averaging_hours": 24, "min_hours": 16, "precision": 0,
+      "bands": [[0, 30], [31, 60], [61, 90], [91, 120], [121, 250], [250, null]]
+    },
+    "pm10": {
+      "label": "PM10", "unit": "ug/m3", "averaging_hours": 24, "min_hours": 16, "precision": 0,
+      "bands": [[0, 50], [51, 100], [101, 250], [251, 350], [351, 430], [430, null]]
+    },
+    "no2": {
+      "label": "NO2", "unit": "ug/m3", "averaging_hours": 24, "min_hours": 16, "precision": 0,
+      "bands": [[0, 40], [41, 80], [81, 180], [181, 280], [281, 400], [400, null]]
+    },
+    "co": {
+      "label": "CO", "unit": "mg/m3", "averaging_hours": 8, "min_hours": 6, "precision": 1,
+      "bands": [[0, 1.0], [1.1, 2.0], [2.1, 10], [10, 17], [17, 34], [34, null]]
+    }
+  }
+}
