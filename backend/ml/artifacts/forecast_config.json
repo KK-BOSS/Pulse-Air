@@ -1,0 +1,53 @@
+{
+  "features": [
+    "pm25",
+    "pm10",
+    "co",
+    "no2",
+    "temperature"
+  ],
+  "scaler": {
+    "features": [
+      "pm25",
+      "pm10",
+      "co",
+      "no2",
+      "temperature"
+    ],
+    "mean": [
+      4.471691289297051,
+      5.322835971444214,
+      1.07991316805523,
+      4.125358144802262,
+      26.401622949152806
+    ],
+    "std": [
+      0.7896399923729357,
+      0.7193817214963758,
+      0.3211883677729794,
+      0.6266591039328759,
+      8.352039129708102
+    ]
+  },
+  "horizons_h": [
+    1,
+    3,
+    6
+  ],
+  "y_mean": [
+    0.1212302337690814,
+    0.7881936442384093,
+    1.516814370997654
+  ],
+  "y_std": [
+    46.2720680236011,
+    86.5783433884241,
+    113.08584998397158
+  ],
+  "predicts": "change from the current hour's AQI proxy (delta); add it back",
+  "n_in": 8,
+  "persistence_channel": true,
+  "window_hours": 24,
+  "trained_on": "CPCB Anand Vihar hourly data (real station data)",
+  "target": "hourly AQI proxy (max CPCB sub-index of PM2.5, PM10, NO2, CO); not the official 24 h AQI"
+}

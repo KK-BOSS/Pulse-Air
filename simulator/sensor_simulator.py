@@ -409,6 +409,16 @@ def parse_args():
                         help="readings per sensor before stopping (default 0 = until Ctrl+C)")
     parser.add_argument("--seed", type=int, default=None,
                         help="random seed, to repeat a run exactly")
+    parser.add_argument("--model", choices=("delhi", "legacy"), default=cfg.DEFAULT_MODEL,
+                        help="delhi = calibrated on real CPCB Delhi stations (default); "
+                             "legacy = the original normal/moderate/poor model")
+    parser.add_argument("--month", type=int, default=None,
+                        help="delhi model only: simulate the typical conditions of this month (1-12) "
+                             "instead of the current month, e.g. --month 12 for winter smog")
+    parser.add_argument("--profile-file", default=None,
+                        help="delhi model only: path to delhi_profile.json (default: next to this script)")
+    parser.add_argument("--no-empty-sensor", action="store_true",
+                        help=f"do not register the empty sensor {cfg.EMPTY_SENSOR_ID}")
     parser.add_argument("--log-file", default=None,
                         help="also write the log to this file, for example logs/simulator.log")
     args = parser.parse_args()
@@ -426,6 +436,8 @@ def parse_args():
         parser.error("--episode-scale must be greater than 0")
     if args.count < 0:
         parser.error("--count must be 0 or more")
+    if args.month is not None and not 1 <= args.month <= 12:
+        parser.error("--month must be between 1 and 12")
 
     known = {profile.sensor_id: profile for profile in cfg.SENSOR_PROFILES}
     if args.sensors.strip():
@@ -471,13 +483,33 @@ def main() -> int:
                       api.base_url)
             return 1
 
+        delhi = None
+        if args.model == "delhi":
+            import delhi_model
+            try:
+                delhi = delhi_model.DelhiProfile.load(args.profile_file)
+            except delhi_model.ProfileError as exc:
+                log.error("%s", exc)
+                return 1
+            log.info("Delhi model: statistics from %s (SIMULATED values, not real measurements)", delhi.path)
+
         for profile in args.profiles:
             log.info("Sensor %s: %s (%s)", profile.sensor_id, api.register_sensor(profile), profile.location)
+        if not args.no_empty_sensor:
+            empty = cfg.SensorProfile.empty()
+            log.info("Sensor %s: %s (%s) - stays empty, no readings are sent",
+                     empty.sensor_id, api.register_sensor(empty), empty.location)
 
-        sim_start = datetime.now()
+        if delhi:   # Delhi seasons and rush hours follow India Standard Time
+            sim_start = datetime.now(timezone.utc).replace(tzinfo=None) + delhi_model.IST_OFFSET
+        else:
+            sim_start = datetime.now()
         for index, profile in enumerate(args.profiles):
             rng = random.Random(seed * 1000 + index)
-            sensor = SimulatedSensor(profile, rng, args.scenario, args.episode_scale, sim_start)
+            if delhi:
+                sensor = delhi_model.DelhiSensor(profile, rng, delhi, args.scenario, sim_start, args.month)
+            else:
+                sensor = SimulatedSensor(profile, rng, args.scenario, args.episode_scale, sim_start)
             runners.append(SensorRunner(sensor, args.interval, sim_start))
 
         wait = args.interval / args.speed
@@ -500,4 +532,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
-    

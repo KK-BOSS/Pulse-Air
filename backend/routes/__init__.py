@@ -5,6 +5,8 @@ from routes.health_routes import health_bp
 from routes.ingestion_routes import ingestion_bp
 from routes.processing_routes import processing_bp
 from routes.sensor_routes import sensor_bp
+from routes.fault_routes import fault_bp
+from routes.forecast_routes import forecast_bp
 
 
 def register_blueprints(app) -> None:

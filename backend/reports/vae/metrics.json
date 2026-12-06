@@ -1,0 +1,203 @@
+{
+  "windows": {
+    "train": 12547,
+    "val": 3224,
+    "test": 7629
+  },
+  "features": [
+    "pm25",
+    "pm10",
+    "co",
+    "no2",
+    "temperature"
+  ],
+  "correlation": {
+    "aqi_proxy_hours": 56555,
+    "parameters": {
+      "pm25": {
+        "spearman": 0.8957293708941257,
+        "pearson": 0.8046148625464473,
+        "dominant_share": 0.34523914773229597,
+        "n": 54831,
+        "measured_by_pulse_air_sensor": true
+      },
+      "pm10": {
+        "spearman": 0.957167556814726,
+        "pearson": 0.9258177576027257,
+        "dominant_share": 0.5204668022279197,
+        "n": 54286,
+        "measured_by_pulse_air_sensor": true
+      },
+      "co": {
+        "spearman": 0.4266725949610736,
+        "pearson": 0.4535578029985251,
+        "dominant_share": 0.06811068871010521,
+        "n": 51382,
+        "measured_by_pulse_air_sensor": true
+      },
+      "no2": {
+        "spearman": 0.5128766715348865,
+        "pearson": 0.4501216285330734,
+        "dominant_share": 0.040014145522058175,
+        "n": 54350,
+        "measured_by_pulse_air_sensor": true
+      },
+      "temperature": {
+        "spearman": -0.4258659878297636,
+        "pearson": -0.4432432606965912,
+        "dominant_share": 0.0,
+        "n": 56186,
+        "measured_by_pulse_air_sensor": true
+      },
+      "humidity": {
+        "spearman": 0.02554258676437519,
+        "pearson": 0.07853402678224074,
+        "dominant_share": 0.0,
+        "n": 56251,
+        "measured_by_pulse_air_sensor": true
+      },
+      "so2": {
+        "spearman": 0.10979513250135269,
+        "pearson": 0.1292497390452783,
+        "dominant_share": 0.0020687826010078684,
+        "n": 53089,
+        "measured_by_pulse_air_sensor": false
+      },
+      "o3": {
+        "spearman": -0.177604399943756,
+        "pearson": -0.13655232039462672,
+        "dominant_share": 0.023746795155158696,
+        "n": 54574,
+        "measured_by_pulse_air_sensor": false
+      },
+      "nh3": {
+        "spearman": 0.2554288297739447,
+        "pearson": 0.23505653450799427,
+        "dominant_share": 0.0003536380514543365,
+        "n": 53738,
+        "measured_by_pulse_air_sensor": false
+      },
+      "no": {
+        "spearman": 0.4743355707259518,
+        "pearson": 0.47927836607528856,
+        "dominant_share": 0.0,
+        "n": 53068,
+        "measured_by_pulse_air_sensor": false
+      }
+    },
+    "selected": [
+      "pm25",
+      "pm10",
+      "co",
+      "no2",
+      "temperature"
+    ],
+    "rule": "|Spearman| >= 0.3 with AQI proxy or dominant in >= 5% of hours",
+    "sensor_correlation_matrix": {
+      "pm25": {
+        "pm25": 1.0,
+        "pm10": 0.832,
+        "co": 0.428,
+        "no2": 0.445,
+        "temperature": -0.523,
+        "humidity": 0.138
+      },
+      "pm10": {
+        "pm25": 0.832,
+        "pm10": 1.0,
+        "co": 0.394,
+        "no2": 0.51,
+        "temperature": -0.367,
+        "humidity": -0.043
+      },
+      "co": {
+        "pm25": 0.428,
+        "pm10": 0.394,
+        "co": 1.0,
+        "no2": 0.372,
+        "temperature": -0.246,
+        "humidity": 0.158
+      },
+      "no2": {
+        "pm25": 0.445,
+        "pm10": 0.51,
+        "co": 0.372,
+        "no2": 1.0,
+        "temperature": -0.203,
+        "humidity": -0.166
+      },
+      "temperature": {
+        "pm25": -0.523,
+        "pm10": -0.367,
+        "co": -0.246,
+        "no2": -0.203,
+        "temperature": 1.0,
+        "humidity": -0.436
+      },
+      "humidity": {
+        "pm25": 0.138,
+        "pm10": -0.043,
+        "co": 0.158,
+        "no2": -0.166,
+        "temperature": -0.436,
+        "humidity": 1.0
+      }
+    }
+  },
+  "threshold": 13.955437470609986,
+  "spike_k": 17.0,
+  "drift_c": 2.3,
+  "score_percentiles": {
+    "train": {
+      "50": 2.2190101441562864,
+      "90": 5.203751533582691,
+      "99": 11.068472567998162
+    },
+    "val": {
+      "50": 2.516182272633716,
+      "90": 7.013182958487411,
+      "99": 13.955437470609986
+    },
+    "test": {
+      "50": 2.7499945440502733,
+      "90": 6.77905815330233,
+      "99": 21.60121335493424
+    }
+  },
+  "clean_test": {
+    "windows": 7629,
+    "normal_pct": 93.91794468475554,
+    "anomaly_pct": 1.2583562721195438,
+    "possible_fault_pct": 4.823699043124918,
+    "note": "Real data. Flags here are false alarms, real pollution episodes or genuine faults in the CPCB file; we cannot tell them apart without ground truth."
+  },
+  "synthetic_faults": {
+    "stuck": {
+      "windows": 7629,
+      "detected_any_pct": 77.74282343688557,
+      "possible_fault_pct": 77.57242102503604,
+      "right_rule_pct": 76.78594835496133,
+      "vae_only_pct": 2.162799842705466,
+      "vae_auroc": 0.5160909638269477
+    },
+    "spike": {
+      "windows": 7629,
+      "detected_any_pct": 40.739284309870236,
+      "possible_fault_pct": 39.70376196093852,
+      "right_rule_pct": 38.2487875213003,
+      "vae_only_pct": 2.569144055577402,
+      "vae_auroc": 0.6916356877291484
+    },
+    "drift": {
+      "windows": 7629,
+      "detected_any_pct": 6.763664962642549,
+      "possible_fault_pct": 5.243151133831433,
+      "right_rule_pct": 1.8744265303447372,
+      "vae_only_pct": 2.752654345261502,
+      "vae_auroc": 0.6180441372778476
+    }
+  },
+  "synthetic_note": "SYNTHETIC faults injected into real test windows by this script; they are not real hardware faults.",
+  "history_epochs": 80,
+  "runtime_s": 34.1
+}

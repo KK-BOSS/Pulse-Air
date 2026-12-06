@@ -37,6 +37,14 @@ REGIME_TRANSITIONS = {
 START_REGIME_WEIGHTS = (("normal", 0.70), ("moderate", 0.25), ("poor", 0.05))
 
 # --------------------------------------------------------------------------
+# Delhi model (default). Calibrated on real CPCB station files; see delhi_model.py
+# --------------------------------------------------------------------------
+DEFAULT_MODEL = "delhi"                  # "delhi" or "legacy" (the original 3-condition model)
+# --scenario shifts the shared pollution episode (log scale): "normal" = cleaner than typical for
+# the month, "moderate" = typical, "poor" = a heavy episode (about 2.2 times the typical PM level).
+DELHI_SCENARIO_OFFSET = {"auto": 0.0, "normal": -0.6, "moderate": 0.0, "poor": 0.8}
+
+# --------------------------------------------------------------------------
 # Dynamics: how quickly each quantity moves toward its target (seconds)
 # --------------------------------------------------------------------------
 PM_RELAX_SECONDS = 120.0
@@ -70,6 +78,9 @@ SAFE_LIMITS = {
 }
 
 
+EMPTY_SENSOR_ID = "SIM-EMPTY"
+EMPTY_SENSOR_LOCATION = "Simulated - Empty (no readings)"
+
 # --------------------------------------------------------------------------
 # Sensor profiles
 # --------------------------------------------------------------------------
@@ -86,6 +97,14 @@ class SensorProfile:
     temp_offset: float       # deg C relative to TEMP_MEAN_C
     humidity_offset: float   # % relative to the typical value
     spikes_per_hour: float   # average number of short pollution spikes per hour
+    station: str = ""        # CPCB station whose statistics the Delhi model copies (site id)
+
+    @classmethod
+    def empty(cls):
+        """The registered-but-silent sensor: it exists on the dashboard but never sends readings."""
+        return cls(sensor_id=EMPTY_SENSOR_ID, location=EMPTY_SENSOR_LOCATION, pm25_levels={},
+                   rush_gain=0.0, co_base=0.0, co_traffic=0.0, no2_base=0.0, no2_traffic=0.0,
+                   temp_offset=0.0, humidity_offset=0.0, spikes_per_hour=0.0)
 
 
 SENSOR_PROFILES = (
@@ -96,6 +115,7 @@ SENSOR_PROFILES = (
         rush_gain=25.0, co_base=0.6, co_traffic=1.2,
         no2_base=35.0, no2_traffic=40.0,
         temp_offset=1.0, humidity_offset=-2.0, spikes_per_hour=3.0,
+        station="301",     # roadside -> Anand Vihar
     ),
     SensorProfile(
         sensor_id="SIM-002",
@@ -104,6 +124,7 @@ SENSOR_PROFILES = (
         rush_gain=8.0, co_base=0.35, co_traffic=0.3,
         no2_base=15.0, no2_traffic=12.0,
         temp_offset=-1.0, humidity_offset=4.0, spikes_per_hour=1.0,
+        station="5393",    # residential -> Chandni Chowk (lowest levels of the three)
     ),
     SensorProfile(
         sensor_id="SIM-003",
@@ -112,5 +133,6 @@ SENSOR_PROFILES = (
         rush_gain=12.0, co_base=0.8, co_traffic=0.5,
         no2_base=45.0, no2_traffic=20.0,
         temp_offset=1.5, humidity_offset=-3.0, spikes_per_hour=4.0,
+        station="1420",    # industrial edge -> Ashok Vihar
     ),
 )

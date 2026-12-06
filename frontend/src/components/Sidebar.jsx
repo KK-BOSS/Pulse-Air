@@ -6,6 +6,8 @@ const NAV = [
   { to: '/sensors', label: 'Sensors', icon: 'sensor' },
   { to: '/processing', label: 'Processing', icon: 'pulse' },
   { to: '/aqi', label: 'AQI', icon: 'chart' },
+  { to: '/faults', label: 'Fault Detection', icon: 'chart' },
+  { to: '/forecast', label: 'Forecast', icon: 'chart' },
   { to: '/analytics', label: 'Analytics', icon: 'chart', soon: true },
   { to: '/predictions', label: 'Predictions', icon: 'trend', soon: true },
 ]
